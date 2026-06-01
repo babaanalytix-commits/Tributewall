@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Leave a Tribute</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8d5a3;
+    --gold-dim: rgba(201,168,76,0.15);
+    --dark: #0d0b08;
+    --dark-2: #1a1610;
+    --dark-3: #252018;
+    --text: #f0ebe0;
+    --text-dim: rgba(240,235,224,0.5);
+    --border: rgba(201,168,76,0.2);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  /* Ambient background */
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bg-orb-1 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%);
+    top: -100px; left: 50%;
+    transform: translateX(-50%);
+  }
+  .bg-orb-2 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 70%);
+    bottom: 50px; right: -50px;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    padding: 0 24px 48px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 48px 0 32px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    margin: 20px auto 0;
+  }
+  .event-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    font-weight: 400;
+  }
+  .event-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.4rem;
+    font-weight: 300;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .event-title em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+  .event-subtitle {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* Steps */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+  }
+
+  .step {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+  .step.active-step { border-color: rgba(201,168,76,0.4); }
+
+  .step-num {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-num::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Photo capture */
+  .photo-area {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--dark-3);
+    cursor: pointer;
+    border: 1px dashed rgba(201,168,76,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    transition: all 0.3s;
+  }
+  .photo-area:hover { border-color: var(--gold); background: var(--dark-2); }
+  .photo-area.has-photo { border-style: solid; border-color: var(--gold); }
+
+  #camera-preview, #photo-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  #photo-canvas { display: none; }
+
+  .photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .photo-icon {
+    width: 48px; height: 48px;
+    border: 1.5px solid rgba(201,168,76,0.4);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+  .photo-placeholder p {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  .photo-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .photo-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .photo-btn:hover, .photo-btn.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-dim);
+  }
+  .photo-btn.capture-btn {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--dark);
+    font-weight: 500;
+  }
+  .photo-btn.capture-btn:hover { background: var(--gold-light); }
+
+  #file-input { display: none; }
+
+  /* Name input */
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    background: var(--dark-3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 300;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: rgba(201,168,76,0.5);
+  }
+  input[type="text"]::placeholder, textarea::placeholder {
+    color: rgba(240,235,224,0.25);
+  }
+  textarea { min-height: 120px; line-height: 1.6; }
+
+  .char-count {
+    text-align: right;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-top: -4px;
+  }
+
+  /* Submit */
+  .submit-area { margin-top: 8px; }
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--gold) 0%, #a07832 100%);
+    border: none;
+    border-radius: 12px;
+    color: var(--dark);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .submit-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transition: left 0.4s;
+  }
+  .submit-btn:hover::before { left: 100%; }
+  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,168,76,0.3); }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Success */
+  .success-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    flex: 1;
+    gap: 20px;
+  }
+  .success-icon {
+    width: 80px; height: 80px;
+    border: 1.5px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    animation: successPulse 2s ease infinite;
+  }
+  @keyframes successPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,76,0.3); }
+    50% { box-shadow: 0 0 0 16px rgba(201,168,76,0); }
+  }
+  .success-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    color: var(--gold-light);
+  }
+  .success-sub {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 280px;
+  }
+  .another-btn {
+    margin-top: 12px;
+    padding: 12px 28px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .another-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Loading overlay */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,11,8,0.8);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.1em; }
+</style>
+</head>
+<body>
+
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+
+<div class="page" id="main-page">
+  <div class="header">
+    <div class="event-label" id="event-label">Wedding Celebration</div>
+    <div class="event-title" id="event-title">Sarah <em>&</em> Thomas</div>
+    <div class="event-subtitle" id="event-subtitle">Leave them a message they'll treasure forever</div>
+  </div>
+
+  <div class="steps">
+
+    <!-- Step 1: Photo -->
+    <div class="step active-step">
+      <div class="step-num">01 — Your photo</div>
+      <div class="photo-area" id="photo-area" onclick="handlePhotoAreaClick()">
+        <video id="camera-preview" autoplay playsinline muted style="display:none;"></video>
+        <canvas id="photo-canvas"></canvas>
+        <div class="photo-placeholder" id="photo-placeholder">
+          <div class="photo-icon">📸</div>
+          <p>Take or upload a photo</p>
+        </div>
+        <img id="photo-preview" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; border-radius:12px;" />
+      </div>
+      <div class="photo-controls" id="photo-controls">
+        <button class="photo-btn" onclick="startCamera()" id="camera-btn">📷 Camera</button>
+        <button class="photo-btn" onclick="document.getElementById('file-input').click()">🖼 Upload</button>
+      </div>
+      <div class="photo-controls" id="capture-controls" style="display:none;">
+        <button class="photo-btn capture-btn" onclick="capturePhoto()">✓ Capture</button>
+        <button class="photo-btn" onclick="stopCamera()">✕ Cancel</button>
+      </div>
+      <div class="photo-controls" id="retake-controls" style="display:none;">
+        <button class="photo-btn" onclick="retakePhoto()">↩ Retake</button>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)" />
+    </div>
+
+    <!-- Step 2: Name -->
+    <div class="step">
+      <div class="step-num">02 — Your name</div>
+      <div class="field-group">
+        <input type="text" id="guest-name" placeholder="e.g. James & Emma Wilson" maxlength="60" />
+      </div>
+    </div>
+
+    <!-- Step 3: Message -->
+    <div class="step">
+      <div class="step-num">03 — Your tribute</div>
+      <div class="field-group">
+        <textarea id="tribute-message" placeholder="Write something beautiful for them..." maxlength="300" oninput="updateCharCount()"></textarea>
+        <div class="char-count"><span id="char-count">0</span>/300</div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-area">
+      <button class="submit-btn" onclick="submitTribute()">Send My Tribute ✦</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Success Screen -->
+<div class="page success-screen" id="success-screen">
+  <div class="success-icon">✦</div>
+  <div class="success-title">Thank you</div>
+  <p class="success-sub">Your tribute has been sent and will appear on the celebration wall. They'll cherish this forever.</p>
+  <button class="another-btn" onclick="resetForm()">Submit another tribute</button>
+</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Sending your tribute...</div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+  import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+  import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-storage.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBqK8_1BLYd5cVnvsEFij9RTvxEnUL067g",
+    authDomain: "tributewall-27c75.firebaseapp.com",
+    databaseURL: "https://tributewall-27c75-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "tributewall-27c75",
+    storageBucket: "tributewall-27c75.firebasestorage.app",
+    messagingSenderId: "566467344351",
+    appId: "1:566467344351:web:b728f3819d87221e04366a",
+    measurementId: "G-2B1YMWTE0Y"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const storage = getStorage(app);
+
+  // Get event ID from URL params e.g. ?event=sarah-thomas-2025
+  const urlParams = new URLSearchParams(window.location.search);
+  const eventId = urlParams.get('event') || 'demo-event';
+  const eventName = urlParams.get('name') || 'Sarah & Thomas';
+  const eventType = urlParams.get('type') || 'Wedding Celebration';
+  const eventSub = urlParams.get('sub') || "Leave them a message they'll treasure forever";
+
+  // Update UI with event details
+  document.getElementById('event-title').innerHTML = eventName.replace('&', '<em>&</em>');
+  document.getElementById('event-label').textContent = eventType;
+  document.getElementById('event-subtitle').textContent = eventSub;
+
+  let capturedPhotoData = null;
+  let cameraStream = null;
+
+  window.startCamera = async function() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      cameraStream = stream;
+      const video = document.getElementById('camera-preview');
+      video.srcObject = stream;
+      video.style.display = 'block';
+      document.getElementById('photo-placeholder').style.display = 'none';
+      document.getElementById('photo-controls').style.display = 'none';
+      document.getElementById('capture-controls').style.display = 'flex';
+    } catch(e) {
+      alert('Camera access denied. Please upload a photo instead.');
+    }
+  };
+
+  window.capturePhoto = function() {
+    const video = document.getElementById('camera-preview');
+    const canvas = document.getElementById('photo-canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    capturedPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+    showPhotoPreview(capturedPhotoData);
+    stopCamera();
+  };
+
+  window.stopCamera = function() {
+    if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+    document.getElementById('camera-preview').style.display = 'none';
+    document.getElementById('capture-controls').style.display = 'none';
+    if (!capturedPhotoData) {
+      document.getElementById('photo-placeholder').style.display = 'flex';
+      document.getElementById('photo-controls').style.display = 'flex';
+    }
+  };
+
+  window.handleFileUpload = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      capturedPhotoData = ev.target.result;
+      showPhotoPreview(capturedPhotoData);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function showPhotoPreview(dataUrl) {
+    const img = document.getElementById('photo-preview');
+    img.src = dataUrl;
+    img.style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('photo-controls').style.display = 'none';
+    document.getElementById('retake-controls').style.display = 'flex';
+    document.getElementById('photo-area').classList.add('has-photo');
+  }
+
+  window.retakePhoto = function() {
+    capturedPhotoData = null;
+    document.getElementById('photo-preview').style.display = 'none';
+    document.getElementById('photo-preview').src = '';
+    document.getElementById('photo-placeholder').style.display = 'flex';
+    document.getElementById('retake-controls').style.display = 'none';
+    document.getElementById('photo-controls').style.display = 'flex';
+    document.getElementById('photo-area').classList.remove('has-photo');
+    document.getElementById('file-input').value = '';
+  };
+
+  window.handlePhotoAreaClick = function() {
+    if (!capturedPhotoData && !cameraStream) {
+      document.getElementById('file-input').click();
+    }
+  };
+
+  window.updateCharCount = function() {
+    const len = document.getElementById('tribute-message').value.length;
+    document.getElementById('char-count').textContent = len;
+  };
+
+  window.submitTribute = async function() {
+    const name = document.getElementById('guest-name').value.trim();
+    const message = document.getElementById('tribute-message').value.trim();
+
+    if (!name) { document.getElementById('guest-name').focus(); return; }
+    if (!message) { document.getElementById('tribute-message').focus(); return; }
+
+    const overlay = document.getElementById('loading-overlay');
+    overlay.style.display = 'flex';
+
+    try {
+      let photoURL = null;
+
+      if (capturedPhotoData) {
+        const photoRef = storageRef(storage, `events/${eventId}/photos/${Date.now()}.jpg`);
+        await uploadString(photoRef, capturedPhotoData, 'data_url');
+        photoURL = await getDownloadURL(photoRef);
+      }
+
+      await push(ref(db, `events/${eventId}/tributes`), {
+        name,
+        message,
+        photoURL,
+        timestamp: Date.now()
+      });
+
+      overlay.style.display = 'none';
+      document.getElementById('main-page').style.display = 'none';
+      const success = document.getElementById('success-screen');
+      success.style.display = 'flex';
+
+    } catch(err) {
+      overlay.style.display = 'none';
+      alert('Something went wrong. Please try again.');
+      console.error(err);
+    }
+  };
+
+  window.resetForm = function() {
+    retakePhoto();
+    document.getElementById('guest-name').value = '';
+    document.getElementById('tribute-message').value = '';
+    document.getElementById('char-count').textContent = '0';
+    document.getElementById('success-screen').style.display = 'none';
+    document.getElementById('main-page').style.display = 'flex';
+  };
+</script>
+</body>
+</html>
